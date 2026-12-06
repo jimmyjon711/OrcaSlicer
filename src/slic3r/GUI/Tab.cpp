@@ -4808,6 +4808,29 @@ void TabFilament::build()
         auto optgroup = page->new_optgroup(L("Basic information"), L"param_information");
         optgroup->append_single_option_line("filament_type", "material_basic_information#type"); // ORCA use same width with other elements
         optgroup->append_single_option_line("filament_vendor", "material_basic_information#vendor");
+        {
+            // filament_id is Preset-level metadata (Preset::filament_id), not a
+            // ConfigOptionDef, so it needs a placeholder Option (for mode gating) and a
+            // custom widget instead of append_single_option_line.
+            ConfigOptionDef placeholder_def;
+            placeholder_def.label   = L("Filament ID");
+            placeholder_def.mode    = comAdvanced;
+            placeholder_def.tooltip = L("Internal ID of this filament profile. Shown for easy access; copy it into an external program to match this profile up when syncing data into Orca.");
+            Line line{ placeholder_def.label, placeholder_def.tooltip };
+            line.append_option(Option{ placeholder_def, "filament_id_display" });
+            line.widget = [this](wxWindow* parent) -> wxSizer* {
+                const wxSize size(Field::def_width_wider() * m_em_unit, wxDefaultCoord);
+                m_filament_id_ctrl = new TextInput(parent, from_u8(m_preset_bundle->filaments.get_edited_preset().filament_id),
+                                                    "", "", wxDefaultPosition, size, wxTE_READONLY);
+                // TextInput::messureSize() shrinks the width to fit the content on
+                // layout, so pin it back to match the other fields in this group.
+                m_filament_id_ctrl->SetMinSize(wxSize(size.x, m_filament_id_ctrl->GetMinSize().y));
+                auto* sizer = new wxBoxSizer(wxHORIZONTAL);
+                sizer->Add(m_filament_id_ctrl, 0);
+                return sizer;
+            };
+            optgroup->append_line(line);
+        }
         optgroup->append_single_option_line("filament_soluble", "material_basic_information#soluble-material");
         // BBS
         optgroup->append_single_option_line("filament_is_support", "material_basic_information#support-material");
@@ -5179,6 +5202,10 @@ void TabFilament::reload_config()
     this->compatible_widget_reload(m_compatible_printers);
     this->compatible_widget_reload(m_compatible_prints);
     Tab::reload_config();
+
+    // filament_id lives on the Preset, not m_config, so Tab::reload_config() doesn't touch it.
+    if (m_filament_id_ctrl)
+        m_filament_id_ctrl->GetTextCtrl()->SetValue(from_u8(m_preset_bundle->filaments.get_edited_preset().filament_id));
 
     // Recompute derived override UI from the newly loaded config
     update_filament_overrides_page(&m_preset_bundle->printers.get_edited_preset().config);

@@ -729,6 +729,8 @@ class TabFilament : public Tab
 private:
 	ogStaticText*	m_volumetric_speed_description_line {nullptr};
 	ogStaticText*	m_cooling_description_line {nullptr};
+	// Read-only, copyable display of the edited preset's filament_id; see build().
+	TextInput*		m_filament_id_ctrl {nullptr};
 
     void            add_filament_overrides_page();
     void            update_filament_overrides_page(const DynamicPrintConfig* printers_config);
